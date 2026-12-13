@@ -32,3 +32,11 @@ node test/screenshots.mjs    # README screenshots
 5. **The browser holds no token.** The proxy adds it (`deploy/Caddyfile`); only `/api/v1/labeling/*` is forwarded.
 6. **Clips never reach a disk cache**: blob URLs in memory, `no-store`, the service worker skips `/api/`.
 7. **Taxonomy codes are stable**: append values, never rename (`web/taxonomy.js`, `docs/api.md`).
+
+## Landing
+
+This repo lands directly through the landing service (`land = true` in the workspace `repos.toml`, chargehand `land serve`, D-274): `ws ship` hands the commit to the service, which merges it onto its own main, runs the check once on the merged tree, pushes GitHub (the saved copy) and answers with one verdict; no PR, no rebase turn. A change to a workflow, CODEOWNERS or a guard or secrets-policy path stays a PR (a second reader).
+- Check: `npx playwright test --timeout=90000 --retries=1` (`npm ci` only when `package-lock.json` changed; the chromium build is in the box's playwright cache). Both projects (desktop and phone) run; slow on a loaded box, a few minutes. `test/container.sh` needs Docker and stays in CI.
+- After a landing GitHub sees an owner push to `main`: `ci` and `release` run as after a merge. `release` is release-please: it opens or updates the release PR from the conventional commits, and merging that release PR tags and builds the image. That release PR stays a PR; a landing never releases by itself.
+- Gotcha: use conventional commit messages (`feat:`, `fix:`) as before, release-please reads them from the landed commits.
+- The two Playwright projects (desktop and phone) ran 56 tests green on a retry in the service environment; under heavy box load the long feed tests exceed their 30 s default, hence `--timeout=90000 --retries=1`.
