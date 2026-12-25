@@ -7,7 +7,8 @@
   "license": "Apache-2.0",
   "scripts": {
     "dev": "node test/fake-api.mjs 8787",
-    "test": "playwright test"
+    "test": "periscope-test run",
+    "test:playwright": "playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
