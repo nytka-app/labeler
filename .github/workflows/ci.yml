@@ -21,8 +21,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium-headless-shell
+      # Periscope Test runs the suite. It is not on npm yet, so the runner is built from a pinned commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Egoushka/periscope
+          ref: 0a1c887b1f2271a990558b130ed80d6e0d7f44a4
+          path: .periscope
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
+        env:
+          RUST_VERSION: 1.100.1 # the toolchain periscope builds with
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: .periscope
+      - run: cargo build --locked --release --manifest-path .periscope/Cargo.toml -p periscope-test
       # Every answer button saves, offline and retry paths, accessibility: test/answers.spec.mjs.
-      - run: npx playwright test
+      - run: ./.periscope/target/release/periscope-test run
       # The image's proxy: token added, cookies dropped, other routes refused.
       - run: ./test/container.sh
 

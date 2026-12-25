@@ -10,11 +10,21 @@ client is `nytka-app/labeler-android`. Design and the taxonomy: `DESIGN.md`.
 ```bash
 npm ci
 npx playwright install chromium-headless-shell
-npx playwright test          # every answer saves, offline, retries, voice confirm, axe; desktop and phone
+npm test                     # every answer saves, offline, retries, voice confirm, axe; desktop and phone
+                             # runs on Periscope Test: needs `periscope-test` on PATH, see "Test runner"
+npm run test:playwright      # the same suite on Playwright
 ./test/container.sh          # the image's proxy: token added, cookies dropped, other routes refused (needs Docker)
 npm run dev                  # the app on the fake API at http://127.0.0.1:8787/
 node test/screenshots.mjs    # README screenshots
 ```
+
+## Test runner
+
+The suite runs on [Periscope Test](https://github.com/Egoushka/periscope), which reads the Playwright specs and
+`playwright.config.mjs` unchanged. CI builds the runner from the commit pinned in `.github/workflows/ci.yml`; on a
+machine without it, `cargo install --git https://github.com/Egoushka/periscope periscope-test`. Playwright stays a
+dependency (`npm run test:playwright`): its browser is the one both use. `periscope-test run` ignores flags it does
+not know, `--project`, `--retries` and `--timeout` among them, so set those in the config.
 
 ## Invariants
 
@@ -36,7 +46,7 @@ node test/screenshots.mjs    # README screenshots
 ## Landing
 
 This repo lands directly through the landing service (`land = true` in the workspace `repos.toml`, chargehand `land serve`, D-274): `ws ship` hands the commit to the service, which merges it onto its own main, runs the check once on the merged tree, pushes GitHub (the saved copy) and answers with one verdict; no PR, no rebase turn. A change to a workflow, CODEOWNERS or a guard or secrets-policy path stays a PR (a second reader).
-- Check: `npx playwright test --timeout=90000 --retries=1` (`npm ci` only when `package-lock.json` changed; the chromium build is in the box's playwright cache). Both projects (desktop and phone) run; slow on a loaded box, a few minutes. `test/container.sh` needs Docker and stays in CI.
+- Check: the landing service checks syntax only; the suite (`npm test`, both projects) runs in CI, and a failed `ci` run on `main` stops further landings. `test/container.sh` needs Docker and stays in CI.
 - After a landing GitHub sees an owner push to `main`: `ci` and `release` run as after a merge. `release` is release-please: it opens or updates the release PR from the conventional commits, and merging that release PR tags and builds the image. That release PR stays a PR; a landing never releases by itself.
 - Gotcha: use conventional commit messages (`feat:`, `fix:`) as before, release-please reads them from the landed commits.
-- The two Playwright projects (desktop and phone) ran 56 tests green on a retry in the service environment; under heavy box load the long feed tests exceed their 30 s default, hence `--timeout=90000 --retries=1`.
+- On a heavily loaded box the long feed tests can pass their 30 s default under either runner.
