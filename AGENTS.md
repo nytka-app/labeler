@@ -21,10 +21,11 @@ node test/screenshots.mjs    # README screenshots
 ## Test runner
 
 The suite runs on [Periscope Test](https://github.com/Egoushka/periscope), which reads the Playwright specs and
-`playwright.config.mjs` unchanged. CI builds the runner from the commit pinned in `.github/workflows/ci.yml`; on a
-machine without it, `cargo install --git https://github.com/Egoushka/periscope periscope-test`. Playwright stays a
-dependency (`npm run test:playwright`): its browser is the one both use. `periscope-test run` ignores flags it does
-not know, `--project`, `--retries` and `--timeout` among them, so set those in the config.
+`playwright.config.mjs` unchanged. Install the runner with
+`cargo install --git https://github.com/Egoushka/periscope periscope-test`. Playwright stays a dependency: CI still
+runs `npx playwright test` until `@periscope/test` is on npm (a source build would add about 90 s to each cold run),
+and both use its browser. `periscope-test run` ignores flags it does not know, `--project`, `--retries` and
+`--timeout` among them, so set those in the config.
 
 ## Invariants
 
@@ -46,7 +47,7 @@ not know, `--project`, `--retries` and `--timeout` among them, so set those in t
 ## Landing
 
 This repo lands directly through the landing service (`land = true` in the workspace `repos.toml`, chargehand `land serve`, D-274): `ws ship` hands the commit to the service, which merges it onto its own main, runs the check once on the merged tree, pushes GitHub (the saved copy) and answers with one verdict; no PR, no rebase turn. A change to a workflow, CODEOWNERS or a guard or secrets-policy path stays a PR (a second reader).
-- Check: the landing service checks syntax only; the suite (`npm test`, both projects) runs in CI, and a failed `ci` run on `main` stops further landings. `test/container.sh` needs Docker and stays in CI.
+- Check: the landing service checks syntax only; the suite (both projects) runs in CI, and a failed `ci` run on `main` stops further landings. `test/container.sh` needs Docker and stays in CI.
 - After a landing GitHub sees an owner push to `main`: `ci` and `release` run as after a merge. `release` is release-please: it opens or updates the release PR from the conventional commits, and merging that release PR tags and builds the image. That release PR stays a PR; a landing never releases by itself.
 - Gotcha: use conventional commit messages (`feat:`, `fix:`) as before, release-please reads them from the landed commits.
 - On a heavily loaded box the long feed tests can pass their 30 s default under either runner.
